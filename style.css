@@ -150,6 +150,29 @@ code, .mono {
   margin-top: 2px;
 }
 
+.email-row {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  margin-top: 10px;
+}
+.email-row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-mute);
+  text-decoration: none;
+  transition: color .15s ease;
+}
+.email-row a:hover {
+  color: var(--accent-deep);
+  text-decoration: none;
+}
+.email-row svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
 /* button row — all buttons identical outline style */
 .btn-row {
   display: flex;
