@@ -12,7 +12,7 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
 
   <!-- MathJax -->
   <script>
@@ -30,7 +30,7 @@
   <!-- =================== HERO =================== -->
   <header class="hero">
     <h1>
-      <span class="title-accent">RankE</span>: End-to-End Post-Training for Discrete<br>Text-to-Image 
+      <span class="title-accent">RankE</span>: End-to-End Post-Training for Discrete Text-to-Image
       Generation with Decoder Co-Evolution
     </h1>
 
@@ -236,81 +236,83 @@
       <h2>Results</h2>
       <hr>
 
-      <h3>Quantitative — CLIP-based optimization</h3>
+      <h3 id="clip-results-title">Quantitative — CLIP-based optimization</h3>
       <p class="table-caption">
         Standard RL improves CLIP but degrades FID; RankE co-evolves the decoder, achieving both higher CLIP and lower
-        FID simultaneously. <span class="up">Green</span> = gain over Std. RL.
+        FID simultaneously. Green changes beside RankE scores indicate gains over Std. RL.
       </p>
 
-      <div class="table-wrap">
-        <table>
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="clip-results-title">
+        <table class="results-table clip-table">
           <thead>
             <tr>
-              <th>Backbone</th>
-              <th>Method (Reward)</th>
-              <th class="center">Decoder</th>
-              <th class="center">CLIP ↑</th>
-              <th class="center">FID ↓</th>
-              <th class="center">GenEval ↑</th>
+              <th scope="col" rowspan="2">Method</th>
+              <th scope="col" rowspan="2" class="center">Decoder</th>
+              <th scope="colgroup" colspan="2" class="center">MS-COCO 30K</th>
+              <th scope="col" rowspan="2" class="center">GenEval ↑</th>
+            </tr>
+            <tr>
+              <th scope="col" class="center metric">CLIP ↑</th>
+              <th scope="col" class="center metric">FID ↓</th>
             </tr>
           </thead>
           <tbody>
-            <tr class="divider"><td colspan="6">LlamaGen-XL · 775M</td></tr>
+            <tr class="divider"><th scope="rowgroup" colspan="5">LlamaGen-XL <span>775M parameters · CLIP reward</span></th></tr>
             <tr>
-              <td rowspan="4">LlamaGen-XL</td>
-              <td>Base</td>
+              <th scope="row" class="method-name">Base</th>
               <td class="center">Frozen</td>
               <td class="center">31.54</td>
               <td class="center">15.24</td>
               <td class="center">0.309</td>
             </tr>
             <tr>
-              <td>SFT</td>
+              <th scope="row" class="method-name">SFT</th>
               <td class="center">Frozen</td>
               <td class="center">31.86</td>
               <td class="center">16.58</td>
               <td class="center">0.374</td>
             </tr>
             <tr>
-              <td>Std. RL (CLIP)</td>
+              <th scope="row" class="method-name">Std. RL</th>
               <td class="center">Frozen</td>
               <td class="center">32.45</td>
               <td class="center">17.76</td>
               <td class="center">0.417</td>
             </tr>
             <tr class="ours">
-              <td><b>RankE (CLIP)</b></td>
+              <th scope="row" class="method-name"><b>RankE</b></th>
               <td class="center"><b>Co-Evol</b></td>
               <td class="center"><b>33.76</b> <span class="up">↑1.31</span></td>
               <td class="center"><b>15.21</b> <span class="down">↓2.55</span></td>
               <td class="center"><b>0.425</b> <span class="up">↑.008</span></td>
             </tr>
 
-            <tr class="divider"><td colspan="6">Janus-Pro · 1B</td></tr>
+            </tbody>
+          <tbody>
+            <tr class="divider"><th scope="rowgroup" colspan="5">Janus-Pro <span>1B parameters · CLIP reward</span></th></tr>
             <tr>
-              <td rowspan="4">Janus-Pro</td>
-              <td>Base</td>
+              <th scope="row" class="method-name">Base</th>
               <td class="center">Frozen</td>
               <td class="center">33.20</td>
               <td class="center">18.95</td>
               <td class="center">0.740</td>
             </tr>
             <tr>
-              <td>SFT</td>
+              <th scope="row" class="method-name">SFT</th>
               <td class="center">Frozen</td>
               <td class="center">33.31</td>
               <td class="center">26.73</td>
               <td class="center">0.739</td>
             </tr>
             <tr>
-              <td>Std. RL (CLIP)</td>
+              <th scope="row" class="method-name">Std. RL</th>
               <td class="center">Frozen</td>
               <td class="center">33.60</td>
               <td class="center">25.59</td>
               <td class="center">0.746</td>
             </tr>
             <tr class="ours">
-              <td><b>RankE (CLIP)</b></td>
+              <th scope="row" class="method-name"><b>RankE</b></th>
               <td class="center"><b>Co-Evol</b></td>
               <td class="center"><b>33.86</b> <span class="up">↑0.26</span></td>
               <td class="center"><b>25.19</b> <span class="down">↓0.40</span></td>
@@ -320,31 +322,35 @@
         </table>
       </div>
 
-      <h3>Quantitative — HPSv2-based optimization</h3>
+      <h3 id="hps-results-title">Quantitative — HPSv2-based optimization</h3>
       <p class="table-caption">
         Gains generalize to non-differentiable rewards: under HPSv2, RankE improves preference alignment in pixel space
         while preserving compositional generalization on GenEval.
       </p>
 
-      <div class="table-wrap">
-        <table>
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="hps-results-title">
+        <table class="results-table hps-table">
           <thead>
             <tr>
-              <th>Method</th>
-              <th class="center">Decoder</th>
-              <th class="center">HPSv2 Photo</th>
-              <th class="center">Concept</th>
-              <th class="center">Anime</th>
-              <th class="center">Avg ↑</th>
-              <th class="center">GenEval ↑</th>
+              <th scope="col" rowspan="2">Method</th>
+              <th scope="col" rowspan="2" class="center">Decoder</th>
+              <th scope="colgroup" colspan="4" class="center">HPSv2 ↑</th>
+              <th scope="col" rowspan="2" class="center">GenEval ↑</th>
+            </tr>
+            <tr>
+              <th scope="col" class="center metric">Photo</th>
+              <th scope="col" class="center metric">Concept</th>
+              <th scope="col" class="center metric">Anime</th>
+              <th scope="col" class="center metric">Avg.</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>Base</td><td class="center">Frozen</td><td class="center">0.2364</td><td class="center">0.2107</td><td class="center">0.2183</td><td class="center">0.2196</td><td class="center">0.309</td></tr>
-            <tr><td>SFT</td><td class="center">Frozen</td><td class="center">0.2281</td><td class="center">0.2202</td><td class="center">0.2222</td><td class="center">0.2221</td><td class="center">0.374</td></tr>
-            <tr><td>Std. RL (HPSv2)</td><td class="center">Frozen</td><td class="center">0.2466</td><td class="center">0.2435</td><td class="center">0.2436</td><td class="center">0.2451</td><td class="center">0.418</td></tr>
+            <tr class="divider"><th scope="rowgroup" colspan="7">LlamaGen-XL <span>775M parameters · HPSv2 reward</span></th></tr>
+            <tr><th scope="row" class="method-name">Base</th><td class="center">Frozen</td><td class="center">0.2364</td><td class="center">0.2107</td><td class="center">0.2183</td><td class="center">0.2196</td><td class="center">0.309</td></tr>
+            <tr><th scope="row" class="method-name">SFT</th><td class="center">Frozen</td><td class="center">0.2281</td><td class="center">0.2202</td><td class="center">0.2222</td><td class="center">0.2221</td><td class="center">0.374</td></tr>
+            <tr><th scope="row" class="method-name">Std. RL</th><td class="center">Frozen</td><td class="center">0.2466</td><td class="center">0.2435</td><td class="center">0.2436</td><td class="center">0.2451</td><td class="center">0.418</td></tr>
             <tr class="ours">
-              <td><b>RankE (HPSv2)</b></td>
+              <th scope="row" class="method-name"><b>RankE</b></th>
               <td class="center"><b>Co-Evol</b></td>
               <td class="center"><b>0.2492</b></td>
               <td class="center"><b>0.2479</b></td>
