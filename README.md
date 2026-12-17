@@ -16,14 +16,6 @@ RankE alternates between **Stage 1** token-level policy updates (GRPO with EMA-K
 - **[2026.05]** Released all post-training, sampling, and evaluation code for LlamaGen and Janus-Pro.
 - **[2026.05]** Paper released on [arXiv](https://arxiv.org/abs/2605.21195).
 
-## Main Results
-
-<p align="center">
-  <img src="assets/main_results.png" alt="RankE main quantitative results on MS-COCO 30K, GenEval, and HPSv2" width="90%">
-</p>
-
-At 6K policy updates on 8×A100-80GB GPUs, decoder co-evolution adds `3.0%` peak GPU memory and `7.9%` wall-clock time over frozen-decoder GRPO. Full HPSv2 subset breakdowns, training trajectories, and component ablations are available on the [Project Page](https://syjmelody.github.io/RankE/#results).
-
 ## Setup
 
 ### 1. Environment
