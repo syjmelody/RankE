@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RankE: End-to-End Post-Training for Discrete Text-to-Image Generation with Decoder Co-Evolution</title>
-  <meta name="description" content="RankE is the first end-to-end post-training framework for discrete autoregressive text-to-image models. By co-evolving the AR policy with the VQ decoder, RankE absorbs Latent Covariate Shift and simultaneously improves fidelity and alignment.">
-  <meta property="og:title" content="RankE: End-to-End Post-Training for Discrete T2I via Decoder Co-Evolution">
-  <meta property="og:description" content="The first end-to-end post-training framework for discrete autoregressive T2I models — absorbs Latent Covariate Shift via decoder co-evolution.">
+  <meta name="description" content="NeurIPS 2026 — RankE co-evolves the autoregressive token policy and VQ decoder during post-training to mitigate Latent Covariate Shift in discrete text-to-image generation.">
+  <meta property="og:title" content="RankE: End-to-End Post-Training for Discrete Text-to-Image Generation with Decoder Co-Evolution">
+  <meta property="og:description" content="NeurIPS 2026 — Alternating policy and VQ decoder co-evolution mitigates Latent Covariate Shift in discrete autoregressive text-to-image models.">
   <meta name="twitter:card" content="summary_large_image">
 
-  <!-- Fonts -->
+  <!-- Fonts: Newsreader (editorial serif) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
 
   <!-- MathJax -->
   <script>
@@ -23,162 +23,156 @@
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
 
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
-  <!-- =================== HERO =================== -->
-  <header class="hero">
-    <h1>
-      <span class="title-accent">RankE</span>: End-to-End Post-Training for Discrete Text-to-Image
-      Generation with Decoder Co-Evolution
-    </h1>
+  <main class="page">
 
-    <div class="authors">
-      <a href="mailto:siyongjian@smail.nju.edu.cn">Siyong Jian</a><sup>1*</sup>,
-      <a href="#">Siyuan Li</a><sup>1,2*</sup>,
-      <a href="#">Luyuan Zhang</a><sup>3*</sup>,
-      <a href="#">Zedong Wang</a><sup>4</sup>,
-      <a href="#">Xin Jin</a><sup>1</sup>,
-      <a href="#">Ying Li</a><sup>1</sup>,
-      <a href="#">Cheng Tan</a><sup>5†</sup>,
-      <a href="#">Huan Wang</a><sup>1†</sup>
-    </div>
+    <!-- =================== MASTHEAD =================== -->
+    <header class="masthead">
+      <h1>
+        RankE: End-to-End Post-Training for Discrete <span class="nobr">Text-to-Image</span> Generation with Decoder <span class="nobr">Co-Evolution</span>
+      </h1>
 
-    <div class="affil">
-      <sup>1</sup>Westlake University &nbsp; &nbsp;
-      <sup>2</sup>Zhejiang University &nbsp; &nbsp;
-      <sup>3</sup>Tsinghua University<br>
-      <sup>4</sup>HKUST &nbsp; &nbsp;
-      <sup>5</sup>Shanghai AI Lab
-    </div>
-    
-    <div class="email-row">
-      <a href="mailto:siyongjian@smail.nju.edu.cn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 4-10 8L2 4"/></svg>
-        siyongjian@smail.nju.edu.cn
-      </a>
-    </div>
-
-    <div class="note">*Equal contribution &nbsp;·&nbsp; †Corresponding author</div>
-
-
-
-    <div class="btn-row">
-      <a class="btn" href="http://arxiv.org/abs/2605.21195" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        Paper
-      </a>
-      <a class="btn" href="https://github.com/syjmelody/RankE" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2.16c-3.2.69-3.88-1.36-3.88-1.36-.53-1.35-1.3-1.71-1.3-1.71-1.06-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.79 2.73 1.27 3.4.97.1-.75.41-1.27.74-1.56-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.27 5.69.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
-        Code
-      </a>
-      <a class="btn" href="#bibtex">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M18 4v16M6 9h12M6 15h12"/></svg>
-        BibTeX
-      </a>
-    </div>
-  </header>
-
-  <!-- =================== TEASER =================== -->
-  <div class="teaser">
-    <img src="assets/teaser1_intro.png" alt="Comparison between existing AR post-training (frozen decoder) and the RankE framework (co-evolved decoder)">
-    <div class="teaser-caption">
-    <div class="teaser-caption" style="text-align: left;"></div>
-      <b>Existing AR post-training</b> freezes the VQ decoder and optimizes only the AR policy with T2I rewards — inducing
-      <em>Latent Covariate Shift</em>. <b>RankE</b> co-evolves both modules with complementary T2I and pixel rewards,
-      closing the shift and breaking the fidelity–alignment trade-off.
-    </div>
-  </div>
-
-  <main class="container">
-
-    <!-- =================== ABSTRACT =================== -->
-    <section id="abstract">
-      <h2>Abstract</h2>
-      <hr>
-
-      <p>
-        Discrete autoregressive (AR) text-to-image (T2I) models pair a VQ tokenizer with an AR policy, and current
-        post-training pipelines optimize <em>only</em> the policy while keeping the VQ decoder frozen. We show that this
-        policy-only optimization induces <em>Latent Covariate Shift</em>: as the policy evolves under reward
-        pressure, the token distribution diverges from the ground-truth distribution on which the decoder was trained,
-        so reward scores improve while decoded image quality degrades.
+      <p class="authors">
+        <span class="nobr"><a href="https://syjmelody.github.io/" target="_blank" rel="noopener noreferrer">Siyong Jian</a><sup>1*</sup></span>,
+        <span class="nobr"><a href="https://lupin1998.github.io/" target="_blank" rel="noopener noreferrer">Siyuan Li</a><sup>1,2*</sup></span>,
+        <span class="nobr"><a href="https://github.com/zly854" target="_blank" rel="noopener noreferrer">Luyuan Zhang</a><sup>3*</sup></span>,
+        <span class="nobr"><a href="https://jacky1128.github.io/" target="_blank" rel="noopener noreferrer">Zedong Wang</a><sup>4</sup></span>,
+        <span class="nobr"><a href="https://jinxins.github.io/" target="_blank" rel="noopener noreferrer">Xin Jin</a><sup>1</sup></span>,
+        <span class="nobr"><a href="https://neuraliying.github.io/" target="_blank" rel="noopener noreferrer">Ying Li</a><sup>1</sup></span>,
+        <span class="nobr"><a href="https://chengtan9907.github.io/" target="_blank" rel="noopener noreferrer">Cheng Tan</a><sup>5&dagger;</sup></span>,
+        <span class="nobr"><a href="https://huanwang.tech/" target="_blank" rel="noopener noreferrer">Huan Wang</a><sup>1&dagger;</sup></span>
       </p>
 
-      <p>
-        To address this mismatch, we propose <strong>RankE</strong> — the first end-to-end post-training framework for
-        discrete T2I generation. Rather than optimizing the policy against a fixed decoder, RankE co-evolves both
-        components through alternating optimization: each module maximizes a ranking-based alignment objective while
-        being regularized by a stability-preserving anchor suited to its parameter space. On LlamaGen-XL (775M),
-        standard RL improves CLIP but degrades FID; RankE improves both simultaneously, reaching FID 15.21 and CLIP
-        33.76 on MS-COCO 30K, and consistent gains hold on Janus-Pro-1B and under the HPSv2 reward.
-      </p>
-    </section>
-
-    <!-- =================== PROBLEM =================== -->
-    <section id="problem">
-      <h2>The Problem: Latent Covariate Shift</h2>
-      <hr>
-
-      <p>
-        During tokenizer pre-training, the VQ decoder is trained <em>exclusively</em> on deterministic ground-truth
-        codes $z_{\mathrm{gt}} = \mathrm{Quantize}(E(x))$, which occupy a restricted, low-variance region of the latent
-        space. At inference, the same decoder receives tokens sampled from the AR policy,
-        $\hat{z} \sim \pi_\theta(\cdot \mid y)$, whose distribution progressively diverges from this regime as the
-        policy evolves under reward pressure.
+      <p class="affiliations">
+        <span><sup>1</sup>Westlake University</span>
+        <span><sup>2</sup>Zhejiang University</span>
+        <span><sup>3</sup>Tsinghua University</span>
+        <span><sup>4</sup>Hong Kong University of Science and Technology</span>
+        <span><sup>5</sup>Shanghai AI Lab</span>
       </p>
 
-      <p>
-        This divergence produces a fidelity–alignment trade-off that policy-side tuning alone cannot resolve.
-        GRPO applied to LlamaGen-XL improves CLIP yet <em>degrades FID</em> across checkpoints, and the KL divergence
-        against ground-truth token statistics confirms that standard RL substantially widens the distributional gap
-        relative to SFT.
+      <p class="affiliations meta-note">
+        <span><sup>*</sup>equal contribution &nbsp;&middot;&nbsp; <sup>&dagger;</sup>corresponding author &nbsp;&middot;&nbsp; <a href="mailto:siyong.jian@outlook.com">siyong.jian@outlook.com</a></span>
       </p>
 
-      <div class="figure">
-        <img src="assets/combined_bar_pareto.png" alt="Latent Covariate Shift quantification and CLIP-FID Pareto front">
-        <div class="cap">
-          <b>Left:</b> KL divergence between token distribution and the ground-truth VQ token distribution.
-          Standard RL increases the divergence over SFT, whereas RankE keeps it near the SFT level via decoder
-          co-evolution. <b>Right:</b> Standard RL yields small CLIP improvements with non-improving FID; RankE attains a
-          Pareto improvement, increasing CLIP <em>while</em> decreasing FID.
-        </div>
+      <div class="venue-links">
+        <span class="venue">NeurIPS 2026</span>
+        <nav class="project-links" aria-label="Project resources">
+          <a href="https://arxiv.org/abs/2605.21195" target="_blank" rel="noopener noreferrer">[Paper]</a>
+          <a href="https://github.com/syjmelody/RankE" target="_blank" rel="noopener noreferrer">[Code]</a>
+          <a href="#cite-as">[BibTeX]</a>
+        </nav>
       </div>
+    </header>
 
-      <p>
-        Unlike exposure bias, which concerns the input context of the generator, Latent Covariate Shift targets the
-        input distribution of the decoder — a mismatch that no amount of policy-level tuning can resolve.
-      </p>
-    </section>
+    <!-- =================== EDITORIAL ARTICLE =================== -->
+    <article class="post">
 
-    <!-- =================== FRAMEWORK =================== -->
-    <section id="framework">
-      <h2>The RankE Framework</h2>
-      <hr>
-
-      <p>
-        RankE jointly evolves the policy and the decoder without differentiating through the discrete bottleneck.
-        The name reflects two ranking-based mechanisms at complementary granularities: a <em>token-level</em> ranking
-        objective drives the policy update, and a <em>pixel-level</em> ranking objective drives the decoder update.
-        We cast this as a Generalized EM procedure with an alternating schedule.
-      </p>
-
-      <div class="figure">
-        <img src="assets/fig_chap3_method.png" alt="RankE two-stage co-evolution framework">
-        <div class="cap">
-          <b>Stage 1 — Latent Ranking (Policy):</b> with the decoder fixed, the AR generator is updated via group-relative
-          preference optimization with EMA-KL regularization.
-          <b>Stage 2 — Pixel Ranking (Decoder):</b> with the policy fixed, the VQ decoder is adapted on policy-sampled
-          latents through a composite objective: Rank-GAN (reward-weighted adversarial loss) + reward back-propagation
-          + ground-truth reconstruction + EMA consistency distillation.
+      <!-- Lead Teaser Figure -->
+      <figure class="ap-fig is-wide" id="fig-teaser">
+        <div class="ap-card">
+          <header class="ap-header">
+            <div class="ap-header-text">
+              <div class="ap-title">Paradigm Comparison</div>
+              <div class="ap-sub">Frozen-decoder policy RL vs. alternating policy–decoder co-evolution</div>
+            </div>
+          </header>
+          <div class="ap-media">
+            <img
+              src="assets/teaser1_intro.png"
+              alt="Comparison between existing frozen-decoder AR post-training and RankE generator-decoder co-evolution"
+              width="2220"
+              height="550"
+              fetchpriority="high"
+            >
+          </div>
         </div>
-      </div>
+        <figcaption>
+          Existing post-training pipelines freeze the VQ decoder and optimize only the autoregressive policy under
+          text-to-image rewards, inducing <em>Latent Covariate Shift</em>. RankE alternates token-level
+          policy updates with pixel-level decoder adaptation so the renderer tracks the evolving latent distribution.
+        </figcaption>
+      </figure>
 
-      <h3>A unified two-stage objective</h3>
       <p>
-        Although the updates live on incompatible parameter spaces — discrete tokens for the policy $\pi_\theta$ and
-        continuous pixels for the decoder $D_\phi$ — they share a common structure:
+        We introduce <strong>RankE</strong>, an end-to-end post-training framework for discrete autoregressive (AR)
+        text-to-image generation that co-evolves the token policy and the VQ decoder. Discrete AR generators pair a
+        pretrained vector-quantized tokenizer with an autoregressive policy, and standard post-training pipelines update
+        only the policy while holding the decoder fixed. Under reward pressure, however, policy-sampled token sequences
+        drift away from the deterministic ground-truth codes on which the decoder was originally trained—a mismatch we
+        term <em>Latent Covariate Shift</em>—allowing alignment scores to rise while decoded image fidelity degrades.
+      </p>
+
+      <p>
+        RankE resolves this mismatch through alternating optimization across the discrete bottleneck. Group-relative
+        policy optimization (GRPO) refines token generation, while reward-weighted adversarial training
+        (<em>Rank-GAN</em>), differentiable reward gradients, ground-truth reconstruction, and LPIPS EMA consistency
+        adapt the VQ decoder. On LlamaGen-XL (775M), RankE improves both MS-COCO 30K FID (<strong>15.21</strong> vs.
+        17.76) and CLIP score (<strong>33.76</strong> vs. 32.45) over frozen-decoder GRPO, with consistent gains under
+        HPSv2 feedback and on Janus-Pro (1B).
+      </p>
+
+      <p>
+        How can post-training align an autoregressive token policy with pixel-space rewards when a frozen VQ decoder was
+        never trained on <em>policy-shifted</em> latents?
+      </p>
+
+      <!-- =================== PROBLEM =================== -->
+      <h2 id="problem">Latent Covariate Shift</h2>
+
+      <p>
+        During tokenizer pretraining, the VQ decoder $D_\phi$ is trained exclusively on deterministic encodings of real
+        images, $z_{\mathrm{gt}} = \mathrm{Quantize}(E(x))$, which occupy a narrow regime of the codebook space. At
+        inference and during RL post-training, $D_\phi$ instead receives stochastic rollouts
+        $\hat{z} \sim \pi_\theta(\cdot \mid y)$. As policy gradients push $\pi_\theta$ toward high-reward completions,
+        its token statistics diverge from $z_{\mathrm{gt}}$.
+      </p>
+
+      <p>
+        Unlike exposure bias, which concerns conditioning errors inside the generator, Latent Covariate Shift alters the
+        input distribution seen by the renderer. Policy-side tuning alone cannot repair how a static decoder renders
+        out-of-regime token combinations: on LlamaGen-XL, frozen-decoder GRPO raises CLIP over SFT ($31.86 \to 32.45$)
+        at the cost of worse FID ($16.58 \to 17.76$).
+      </p>
+
+      <figure class="ap-fig is-wide" id="fig-shift">
+        <div class="ap-card">
+          <header class="ap-header">
+            <div class="ap-header-text">
+              <div class="ap-title">Distributional Shift &amp; Fidelity–Alignment Trajectory</div>
+              <div class="ap-sub">Marginal codebook KL divergence relative to real VQ codes and MS-COCO 30K Pareto curve</div>
+            </div>
+          </header>
+          <div class="ap-media">
+            <img
+              src="assets/combined_bar_pareto.png"
+              alt="Marginal codebook KL divergence bar chart and CLIP-FID trajectory on MS-COCO 30K"
+              width="2431"
+              height="792"
+              loading="lazy"
+              decoding="async"
+            >
+          </div>
+        </div>
+        <figcaption>
+          <strong>Left:</strong> Global marginal codebook divergence $D_{\mathrm{KL}}(p_\theta \,\|\, p_{\mathrm{GT}})$.
+          Frozen-decoder RL increases divergence over SFT ($0.0985 \to 0.1194$), whereas RankE keeps it near the SFT
+          level ($0.0958$). <strong>Right:</strong> Across 1K–6K steps, frozen-decoder GRPO trades fidelity for small
+          CLIP gains, while RankE improves both CLIP ($\uparrow$) and FID ($\downarrow$).
+        </figcaption>
+      </figure>
+
+      <!-- =================== METHOD =================== -->
+      <h2 id="framework">Alternating Co-Evolution Around the Discrete Bottleneck</h2>
+
+      <p>
+        Categorical sampling at $z \sim \pi_\theta$ and VQ quantization block pixel-space gradients from reaching the
+        autoregressive policy. Rather than approximating gradients across discrete tokens with a biased
+        relaxation, RankE alternates updates around the bottleneck. Each module maximizes a ranking-based alignment term
+        regularized by a stability anchor native to its parameter space:
       </p>
 
       <div class="eqn">
@@ -191,252 +185,574 @@
         $$
       </div>
 
+      <figure class="ap-fig is-wide" id="fig-method">
+        <div class="ap-card">
+          <header class="ap-header">
+            <div class="ap-header-text">
+              <div class="ap-title">Two-Stage Co-Evolution Schedule</div>
+              <div class="ap-sub">Alternating token-space policy optimization (Stage 1) and pixel-space decoder adaptation (Stage 2)</div>
+            </div>
+          </header>
+          <div class="ap-media">
+            <img
+              src="assets/fig_chap3_method.png"
+              alt="Overview of the two-stage RankE co-evolution framework"
+              width="2653"
+              height="1300"
+              loading="lazy"
+              decoding="async"
+            >
+          </div>
+        </div>
+        <figcaption>
+          <strong>Stage 1 (Policy Alignment):</strong> With the VQ decoder fixed, the AR policy is updated via GRPO with
+          KL regularization toward an EMA reference policy. <strong>Stage 2 (Decoder Adaptation):</strong> With the
+          policy fixed, the VQ decoder adapts on detached policy rollouts via Rank-GAN, differentiable reward feedback,
+          ground-truth reconstruction, and EMA consistency distillation.
+        </figcaption>
+      </figure>
+
+      <h3>Stage 1: Token-level policy ranking via GRPO</h3>
       <p>
-        Crucially, $\mathcal{A}_\Psi$ is implemented through <em>relative ranking</em> rather than absolute reward
-        magnitude: at every step we draw $G$ rollouts from the same prompt, score them with $r$, and update $\Psi$
-        toward higher-ranked samples. The two stages run alternately within each round and across $K$ rounds — reward
-        information crosses the discrete bottleneck through the alternation rather than through any single gradient path.
+        With $D_\phi$ frozen, each prompt $y$ generates a group of $G$ rollouts $\{z_i\}_{i=1}^G \sim \pi_\theta(\cdot \mid y)$,
+        which are decoded, scored under $r$, and standardized into group-normalized advantages
+        $A_i = (r_i - \mu_r) / \sigma_r$. Optimizing the clipped PPO surrogate $\mathcal{A}_\theta$ against an EMA-KL
+        anchor $\beta\,\mathbb{D}_{\mathrm{KL}}(\pi_\theta \,\|\, \pi_{\mathrm{ref}})$ shifts probability mass toward
+        higher-ranked token sequences without collapsing diversity.
       </p>
 
-      <h3>Stage 1 — Token-level ranking via GRPO</h3>
+      <h3>Stage 2: Pixel-level decoder adaptation via Rank-GAN</h3>
       <p>
-        With the decoder fixed, the policy is updated using Group Relative Policy Optimization. For each prompt,
-        $G$ rollouts are drawn, decoded, scored under $r$, and converted into group-normalized advantages
-        $A_i = (r_i - \mu_r) / \sigma_r$. The clipped-advantage loss is the token-level ranking term $\mathcal{A}_\theta$,
-        and the KL against an EMA reference serves as the stability anchor $\Omega_\theta$.
-      </p>
-
-      <h3>Stage 2 — Pixel-level ranking via Rank-GAN</h3>
-      <p>
-        With the policy fixed, the decoder is allowed to track its evolving token distribution. The same $G$ rollouts
-        that were just ranked in <em>token</em> space are now re-ranked in <em>pixel</em> space. Mirroring Stage&nbsp;1,
-        the decoder loss decomposes into an alignment block (Rank-GAN + differentiable reward) and a manifold-anchor
-        block (ground-truth reconstruction + EMA-consistency distillation):
+        With $\pi_\theta$ frozen, detached policy rollouts $\hat{z} \sim \pi_\theta$ are rendered in pixel space so
+        $D_\phi$ tracks the policy's evolving latent distribution. Mirroring Stage&nbsp;1, the decoder loss pairs a
+        pixel-level alignment block with a manifold-preserving regularization block:
       </p>
 
       <div class="eqn">
         $$
         \mathcal{L}_{D}(\phi) =
-        \underbrace{\lambda_d \mathcal{L}_{\mathrm{reward}} + \lambda_g \mathcal{L}_{\mathrm{Rank\text{-}GAN}}}_{\mathcal{A}_\phi: \text{ pixel-level ranking}}
+        \underbrace{\lambda_d\,\mathcal{L}_{\mathrm{reward}} + \lambda_g\,\mathcal{L}_{\mathrm{Rank\text{-}GAN}}}_{\mathcal{A}_\phi:\;\text{pixel-level alignment}}
         \;+\;
-        \underbrace{\lambda_r \mathcal{L}_{\mathrm{recon}} + \lambda_c \mathcal{L}_{\mathrm{consist}}}_{\Omega_\phi: \text{ manifold anchor}}
+        \underbrace{\lambda_r\,\mathcal{L}_{\mathrm{recon}} + \lambda_c\,\mathcal{L}_{\mathrm{consist}}}_{\Omega_\phi:\;\text{manifold anchor}}
         $$
       </div>
 
       <p>
-        <em>Rank-GAN</em> is the key innovation in the decoder: it preserves the expected gradient magnitude of a
-        vanilla GAN while concentrating updates on policy-preferred samples via reward-derived weights
-        $w(\hat{z}_i) \propto \exp(r_i / \tau)$. Replacing Rank-GAN with a uniform GAN drops both CLIP and FID,
-        confirming that reward weighting is the active ingredient.
-      </p>
-    </section>
-
-    <!-- =================== RESULTS =================== -->
-    <section id="results">
-      <h2>Results</h2>
-      <hr>
-
-      <h3 id="clip-results-title">Quantitative — CLIP-based optimization</h3>
-      <p class="table-caption">
-        Standard RL improves CLIP but degrades FID; RankE co-evolves the decoder, achieving both higher CLIP and lower
-        FID simultaneously. Green changes beside RankE scores indicate gains over Std. RL.
+        When reward gradients are enabled, $\mathcal{L}_{\mathrm{reward}}(\phi) = -\mathbb{E}_{\hat{z}}[R(D_\phi(\hat{z}), y)]$
+        backpropagates semantic feedback directly into the decoder without crossing discrete sampling. Complementing
+        this, <strong>Rank-GAN</strong> weights adversarial realism gradients by detached group-softmax scores
+        $w_i = \mathrm{sg}\!\left[G \exp(r_i / \tau) / \sum_{j=1}^G \exp(r_j / \tau)\right]$, emphasizing realistic
+        rendering on latents preferred by the reward model. Finally, ground-truth reconstruction
+        ($\mathcal{L}_{\mathrm{recon}}$ on $z_{\mathrm{gt}}$) prevents forgetting the pretrained image manifold, while
+        LPIPS distillation toward a slow-moving EMA teacher ($\mathcal{L}_{\mathrm{consist}}$ on $\hat{z}$) suppresses
+        abrupt pixel drift.
       </p>
 
-      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="clip-results-title">
-        <table class="results-table clip-table">
-          <thead>
-            <tr>
-              <th scope="col" rowspan="2">Method</th>
-              <th scope="col" rowspan="2" class="center">Decoder</th>
-              <th scope="colgroup" colspan="2" class="center">MS-COCO 30K</th>
-              <th scope="col" rowspan="2" class="center">GenEval ↑</th>
-            </tr>
-            <tr>
-              <th scope="col" class="center metric">CLIP ↑</th>
-              <th scope="col" class="center metric">FID ↓</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="divider"><th scope="rowgroup" colspan="5">LlamaGen-XL <span>775M parameters · CLIP reward</span></th></tr>
-            <tr>
-              <th scope="row" class="method-name">Base</th>
-              <td class="center">Frozen</td>
-              <td class="center">31.54</td>
-              <td class="center">15.24</td>
-              <td class="center">0.309</td>
-            </tr>
-            <tr>
-              <th scope="row" class="method-name">SFT</th>
-              <td class="center">Frozen</td>
-              <td class="center">31.86</td>
-              <td class="center">16.58</td>
-              <td class="center">0.374</td>
-            </tr>
-            <tr>
-              <th scope="row" class="method-name">Std. RL</th>
-              <td class="center">Frozen</td>
-              <td class="center">32.45</td>
-              <td class="center">17.76</td>
-              <td class="center">0.417</td>
-            </tr>
-            <tr class="ours">
-              <th scope="row" class="method-name"><b>RankE</b></th>
-              <td class="center"><b>Co-Evol</b></td>
-              <td class="center"><b>33.76</b> <span class="up">↑1.31</span></td>
-              <td class="center"><b>15.21</b> <span class="down">↓2.55</span></td>
-              <td class="center"><b>0.425</b> <span class="up">↑.008</span></td>
-            </tr>
-
-            </tbody>
-          <tbody>
-            <tr class="divider"><th scope="rowgroup" colspan="5">Janus-Pro <span>1B parameters · CLIP reward</span></th></tr>
-            <tr>
-              <th scope="row" class="method-name">Base</th>
-              <td class="center">Frozen</td>
-              <td class="center">33.20</td>
-              <td class="center">18.95</td>
-              <td class="center">0.740</td>
-            </tr>
-            <tr>
-              <th scope="row" class="method-name">SFT</th>
-              <td class="center">Frozen</td>
-              <td class="center">33.31</td>
-              <td class="center">26.73</td>
-              <td class="center">0.739</td>
-            </tr>
-            <tr>
-              <th scope="row" class="method-name">Std. RL</th>
-              <td class="center">Frozen</td>
-              <td class="center">33.60</td>
-              <td class="center">25.59</td>
-              <td class="center">0.746</td>
-            </tr>
-            <tr class="ours">
-              <th scope="row" class="method-name"><b>RankE</b></th>
-              <td class="center"><b>Co-Evol</b></td>
-              <td class="center"><b>33.86</b> <span class="up">↑0.26</span></td>
-              <td class="center"><b>25.19</b> <span class="down">↓0.40</span></td>
-              <td class="center"><b>0.750</b> <span class="up">↑.004</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3 id="hps-results-title">Quantitative — HPSv2-based optimization</h3>
-      <p class="table-caption">
-        Gains generalize to non-differentiable rewards: under HPSv2, RankE improves preference alignment in pixel space
-        while preserving compositional generalization on GenEval.
-      </p>
-
-      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="hps-results-title">
-        <table class="results-table hps-table">
-          <thead>
-            <tr>
-              <th scope="col" rowspan="2">Method</th>
-              <th scope="col" rowspan="2" class="center">Decoder</th>
-              <th scope="colgroup" colspan="4" class="center">HPSv2 ↑</th>
-              <th scope="col" rowspan="2" class="center">GenEval ↑</th>
-            </tr>
-            <tr>
-              <th scope="col" class="center metric">Photo</th>
-              <th scope="col" class="center metric">Concept</th>
-              <th scope="col" class="center metric">Anime</th>
-              <th scope="col" class="center metric">Avg.</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="divider"><th scope="rowgroup" colspan="7">LlamaGen-XL <span>775M parameters · HPSv2 reward</span></th></tr>
-            <tr><th scope="row" class="method-name">Base</th><td class="center">Frozen</td><td class="center">0.2364</td><td class="center">0.2107</td><td class="center">0.2183</td><td class="center">0.2196</td><td class="center">0.309</td></tr>
-            <tr><th scope="row" class="method-name">SFT</th><td class="center">Frozen</td><td class="center">0.2281</td><td class="center">0.2202</td><td class="center">0.2222</td><td class="center">0.2221</td><td class="center">0.374</td></tr>
-            <tr><th scope="row" class="method-name">Std. RL</th><td class="center">Frozen</td><td class="center">0.2466</td><td class="center">0.2435</td><td class="center">0.2436</td><td class="center">0.2451</td><td class="center">0.418</td></tr>
-            <tr class="ours">
-              <th scope="row" class="method-name"><b>RankE</b></th>
-              <td class="center"><b>Co-Evol</b></td>
-              <td class="center"><b>0.2492</b></td>
-              <td class="center"><b>0.2479</b></td>
-              <td class="center"><b>0.2453</b></td>
-              <td class="center"><b>0.2531</b></td>
-              <td class="center"><b>0.423</b></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>Training dynamics</h3>
-      <p>
-        RankE monotonically improves both metrics while standard RL degrades FID as training progresses.
-      </p>
-
-      <div class="figure">
-        <img src="assets/llamagen_comparison.png" alt="Training dynamics on LlamaGen-XL — CLIP, FID, HPSv2">
-        <div class="cap">
-          Training dynamics on LlamaGen-XL. <b>(a)</b> CLIP score, <b>(b)</b> FID, <b>(c)</b> HPSv2 score across training
-          steps. RankE consistently outperforms standard GRPO and, unlike GRPO, monotonically <em>improves</em> FID
-          throughout training.
-        </div>
-      </div>
-    </section>
-
-    <!-- =================== QUALITATIVE =================== -->
-    <section id="qualitative">
-      <h2>Qualitative Comparisons</h2>
-      <hr>
+      <!-- =================== RESULTS =================== -->
+      <h2 id="results">Quantitative Evaluation</h2>
 
       <p>
-        Across matched prompts, the base model frequently misses prompt attributes (color, count, spatial relations);
-        standard RL improves adherence at the cost of <em>visible artifacts</em> — a direct consequence of the frozen
-        decoder processing latents drawn from a distribution it was never trained on. RankE produces images with both
-        faithful attributes <em>and</em> high perceptual quality.
+        We compare RankE against the pretrained model (Base), supervised fine-tuning on the same 15K corpus (SFT), and
+        frozen-decoder GRPO (Std.&nbsp;GRPO) under matched initialization, data, reward, and policy-update budgets on
+        <strong>LlamaGen-XL (775M)</strong> and <strong>Janus-Pro (1B)</strong>.
       </p>
 
-      <div class="figure">
-        <img src="assets/exp_result_visualize.png" alt="Qualitative comparison: Base vs RL (GRPO) vs RankE">
-        <div class="cap">
-          <b>Same prompt, three decoders.</b> RankE yields precise attributes and fine-grained details corresponding to
-          the text prompts. Standard RL (GRPO) often introduces visual artifacts, while RankE significantly reduces
-          them — demonstrating that adapting the decoder to policy-sampled latents is what turns latent-space alignment
-          into pixel-space fidelity.
+      <!-- CLIP Results Card -->
+      <figure class="ap-fig is-wide" id="fig-table-clip">
+        <div class="ap-card">
+          <header class="ap-header">
+            <div class="ap-header-text">
+              <div class="ap-title" id="clip-results-title">Table 1 &middot; CLIP-Based Post-Training</div>
+              <div class="ap-sub">MS-COCO 30K fidelity/alignment and GenEval compositional benchmark</div>
+            </div>
+          </header>
+
+          <div class="rl-stat-strip" aria-label="Headline RankE gains over frozen-decoder GRPO">
+            <div class="rl-stat-cell">
+              <div class="rl-stat-label">LlamaGen-XL CLIP &uarr;</div>
+              <div class="rl-stat-nums">32.45<span class="rl-stat-arrow">&rarr;</span><strong>33.76</strong></div>
+              <div class="rl-stat-delta is-gain">+1.31 vs. Std. GRPO</div>
+            </div>
+            <div class="rl-stat-cell">
+              <div class="rl-stat-label">LlamaGen-XL FID &darr;</div>
+              <div class="rl-stat-nums">17.76<span class="rl-stat-arrow">&rarr;</span><strong>15.21</strong></div>
+              <div class="rl-stat-delta is-gain">&minus;2.55 vs. Std. GRPO</div>
+            </div>
+            <div class="rl-stat-cell">
+              <div class="rl-stat-label">Janus-Pro CLIP &uarr;</div>
+              <div class="rl-stat-nums">33.60<span class="rl-stat-arrow">&rarr;</span><strong>33.86</strong></div>
+              <div class="rl-stat-delta is-gain">+0.26 vs. Std. GRPO</div>
+            </div>
+            <div class="rl-stat-cell">
+              <div class="rl-stat-label">LlamaGen HPSv2 &uarr;</div>
+              <div class="rl-stat-nums">0.2451<span class="rl-stat-arrow">&rarr;</span><strong>0.2531</strong></div>
+              <div class="rl-stat-delta is-gain">+0.0080 vs. Std. GRPO</div>
+            </div>
+          </div>
+
+          <div class="ev-table-wrap" role="region" tabindex="0" aria-labelledby="clip-results-title">
+            <table class="ev-table">
+              <thead>
+                <tr>
+                  <th scope="col">Method</th>
+                  <th scope="col" class="is-left">Decoder</th>
+                  <th scope="col">COCO CLIP &uarr;</th>
+                  <th scope="col">COCO FID &darr;</th>
+                  <th scope="col">2-Obj</th>
+                  <th scope="col">Count</th>
+                  <th scope="col">Colors</th>
+                  <th scope="col">GenEval &uarr;</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="ev-group-row">
+                  <th scope="rowgroup" colspan="8">LlamaGen-XL (775M) &middot; CLIP reward</th>
+                </tr>
+                <tr class="after-base">
+                  <th scope="row">Base</th>
+                  <td class="is-left">Frozen</td>
+                  <td>31.54</td>
+                  <td>15.24</td>
+                  <td>0.331</td>
+                  <td>0.175</td>
+                  <td>0.559</td>
+                  <td>0.309</td>
+                </tr>
+                <tr>
+                  <th scope="row">SFT</th>
+                  <td class="is-left">Frozen</td>
+                  <td>31.86</td>
+                  <td>16.58</td>
+                  <td>0.288</td>
+                  <td>0.228</td>
+                  <td>0.723</td>
+                  <td>0.374</td>
+                </tr>
+                <tr>
+                  <th scope="row">Std. GRPO</th>
+                  <td class="is-left">Frozen</td>
+                  <td>32.45</td>
+                  <td>17.76</td>
+                  <td>0.361</td>
+                  <td>0.272</td>
+                  <td>0.779</td>
+                  <td>0.417</td>
+                </tr>
+                <tr class="row-ours">
+                  <th scope="row">RankE</th>
+                  <td class="is-left">Co-Evol</td>
+                  <td>33.76 <span class="delta-gain">&uarr;1.31</span></td>
+                  <td>15.21 <span class="delta-gain">&darr;2.55</span></td>
+                  <td>0.379</td>
+                  <td>0.356</td>
+                  <td>0.763</td>
+                  <td>0.425 <span class="delta-gain">&uarr;.008</span></td>
+                </tr>
+              </tbody>
+              <tbody>
+                <tr class="ev-group-row">
+                  <th scope="rowgroup" colspan="8">Janus-Pro (1B) &middot; CLIP reward</th>
+                </tr>
+                <tr class="after-base">
+                  <th scope="row">Base</th>
+                  <td class="is-left">Frozen</td>
+                  <td>33.20</td>
+                  <td>18.95</td>
+                  <td>0.810</td>
+                  <td>0.553</td>
+                  <td>0.894</td>
+                  <td>0.740</td>
+                </tr>
+                <tr>
+                  <th scope="row">SFT</th>
+                  <td class="is-left">Frozen</td>
+                  <td>33.31</td>
+                  <td>26.73</td>
+                  <td>0.826</td>
+                  <td>0.572</td>
+                  <td>0.889</td>
+                  <td>0.739</td>
+                </tr>
+                <tr>
+                  <th scope="row">Std. GRPO</th>
+                  <td class="is-left">Frozen</td>
+                  <td>33.60</td>
+                  <td>25.59</td>
+                  <td>0.838</td>
+                  <td>0.478</td>
+                  <td>0.891</td>
+                  <td>0.746</td>
+                </tr>
+                <tr class="row-ours">
+                  <th scope="row">RankE</th>
+                  <td class="is-left">Co-Evol</td>
+                  <td>33.86 <span class="delta-gain">&uarr;0.26</span></td>
+                  <td>25.19 <span class="delta-gain">&darr;0.40</span></td>
+                  <td>0.836</td>
+                  <td>0.487</td>
+                  <td>0.892</td>
+                  <td>0.750 <span class="delta-gain">&uarr;.004</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
-    </section>
+        <figcaption>
+          Under CLIP reward optimization, frozen-decoder GRPO worsens FID relative to SFT on LlamaGen-XL
+          ($16.58 \to 17.76$), whereas RankE improves CLIP, FID, and GenEval simultaneously. Green deltas denote gains
+          over Std.&nbsp;GRPO.
+        </figcaption>
+      </figure>
 
-    <!-- =================== BIBTEX =================== -->
-    <section id="bibtex">
-      <h2>Citation</h2>
-      <hr>
+      <!-- HPSv2 Results Card -->
+      <figure class="ap-fig is-wide" id="fig-table-hps">
+        <div class="ap-card">
+          <header class="ap-header">
+            <div class="ap-header-text">
+              <div class="ap-title" id="hps-results-title">Table 2 &middot; HPSv2-Based Post-Training</div>
+              <div class="ap-sub">Human-preference reward optimization across HPSv2 subsets and GenEval</div>
+            </div>
+          </header>
 
-      <div class="bibtex">
-        <button class="copy-btn" onclick="copyBib(this)">Copy</button>
-<pre id="bib-text">@article{Jian2026RankE,
-  title={RankE: End-to-End Post-Training for Discrete Text-to-Image Generation with Decoder Co-Evolution},
-  author={Jian, Siyong and Li, Siyuan and Zhang, Luyuan and Wang, Zedong and Jin, Xin and Li, Ying and Tan, Cheng and Wang, Huan},
-  journal={arXiv preprint arXiv:2605.21195},
-  year={2026}
-}</pre>
-      </div>
-    </section>
+          <div class="ev-table-wrap" role="region" tabindex="0" aria-labelledby="hps-results-title">
+            <table class="ev-table">
+              <thead>
+                <tr>
+                  <th scope="col">Method</th>
+                  <th scope="col" class="is-left">Decoder</th>
+                  <th scope="col">Photo</th>
+                  <th scope="col">Concept</th>
+                  <th scope="col">Anime</th>
+                  <th scope="col">HPSv2 Avg. &uarr;</th>
+                  <th scope="col">2-Obj</th>
+                  <th scope="col">Count</th>
+                  <th scope="col">Colors</th>
+                  <th scope="col">GenEval &uarr;</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="after-base">
+                  <th scope="row">Base</th>
+                  <td class="is-left">Frozen</td>
+                  <td>0.2364</td>
+                  <td>0.2107</td>
+                  <td>0.2183</td>
+                  <td>0.2196</td>
+                  <td>0.331</td>
+                  <td>0.175</td>
+                  <td>0.559</td>
+                  <td>0.309</td>
+                </tr>
+                <tr>
+                  <th scope="row">SFT</th>
+                  <td class="is-left">Frozen</td>
+                  <td>0.2281</td>
+                  <td>0.2202</td>
+                  <td>0.2222</td>
+                  <td>0.2221</td>
+                  <td>0.288</td>
+                  <td>0.228</td>
+                  <td>0.723</td>
+                  <td>0.374</td>
+                </tr>
+                <tr>
+                  <th scope="row">Std. GRPO</th>
+                  <td class="is-left">Frozen</td>
+                  <td>0.2466</td>
+                  <td>0.2435</td>
+                  <td>0.2436</td>
+                  <td>0.2451</td>
+                  <td>0.397</td>
+                  <td>0.259</td>
+                  <td>0.798</td>
+                  <td>0.418</td>
+                </tr>
+                <tr class="row-ours">
+                  <th scope="row">RankE</th>
+                  <td class="is-left">Co-Evol</td>
+                  <td>0.2492</td>
+                  <td>0.2479</td>
+                  <td>0.2453</td>
+                  <td>0.2531 <span class="delta-gain">&uarr;.0080</span></td>
+                  <td>0.386</td>
+                  <td>0.291</td>
+                  <td>0.771</td>
+                  <td>0.423 <span class="delta-gain">&uarr;.005</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <figcaption>
+          Under HPSv2 scalar preference optimization, RankE raises the four-subset HPSv2 average (including Paintings)
+          from $0.2451$ to $0.2531$ while improving overall GenEval accuracy.
+        </figcaption>
+      </figure>
+
+      <p>
+        Plotting checkpoints across training steps further clarifies how co-evolution changes optimization dynamics:
+        frozen-decoder GRPO plateaus early on alignment while image fidelity stagnates or degrades, whereas RankE
+        sustains higher CLIP and HPSv2 trajectories while steadily driving down FID.
+      </p>
+
+      <figure class="ap-fig is-wide" id="fig-dynamics">
+        <div class="ap-card">
+          <header class="ap-header">
+            <div class="ap-header-text">
+              <div class="ap-title">Evolution Across Training Steps</div>
+              <div class="ap-sub">Checkpoint trajectories for MS-COCO CLIP score, FID, and HPSv2 score</div>
+            </div>
+          </header>
+          <div class="ap-media">
+            <img
+              src="assets/llamagen_comparison.png"
+              alt="Evolution of CLIP score, FID, and HPSv2 score across training steps on LlamaGen-XL"
+              width="3336"
+              height="863"
+              loading="lazy"
+              decoding="async"
+            >
+          </div>
+        </div>
+        <figcaption>
+          Evolution of generation metrics across post-training checkpoints on LlamaGen-XL: <strong>(a)</strong> CLIP
+          score, <strong>(b)</strong> FID, and <strong>(c)</strong> HPSv2 score comparing RankE against frozen-decoder
+          Std.&nbsp;GRPO.
+        </figcaption>
+      </figure>
+
+      <!-- =================== MECHANISM & ABLATIONS =================== -->
+      <h2 id="ablations">Mechanism &amp; Component Ablations</h2>
+
+      <p>
+        Evaluating global codebook usage every 500 steps shows that frozen-decoder GRPO widens marginal KL divergence by
+        $+24\%$ over training while concentrating probability mass onto fewer codebook entries. Direct decoder
+        interventions corroborate this diagnosis: when decoding <em>identical</em> late-RL policy latents, replacing
+        only the frozen decoder with the RankE-adapted decoder improves MS-COCO FID from <strong>17.63 to 15.28</strong>
+        and CLIP from <strong>33.32 to 33.71</strong>.
+      </p>
+
+      <figure class="ap-fig is-wide" id="fig-entropy">
+        <div class="ap-card">
+          <header class="ap-header">
+            <div class="ap-header-text">
+              <div class="ap-title">Codebook Drift &amp; Token Entropy</div>
+              <div class="ap-sub">Marginal KL shift $D_{\mathrm{KL}}(p_\theta \,\|\, p_{\mathrm{GT}})$ and codebook entropy evaluated every 500 steps</div>
+            </div>
+          </header>
+          <div class="ap-media">
+            <img
+              src="assets/combined_shift_entropy.png"
+              alt="Marginal codebook KL drift and token entropy over 6K training steps"
+              width="2536"
+              height="837"
+              loading="lazy"
+              decoding="async"
+            >
+          </div>
+        </div>
+        <figcaption>
+          <strong>Left:</strong> Std.&nbsp;GRPO exhibits a steady $+24\%$ rise in marginal codebook divergence, while
+          RankE stays close to the SFT baseline. <strong>Right:</strong> RankE preserves codebook token entropy closer
+          to the real-image reference ($13.87$ bits).
+        </figcaption>
+      </figure>
+
+      <p>
+        Component ablations on LlamaGen-XL confirm that neither module update suffices in isolation: policy-only GRPO
+        degrades FID ($17.76$), and decoder-only adaptation without coordinated policy updates raises CLIP ($33.41$)
+        but degrades FID ($18.68$). Inside $\mathcal{L}_D$, removing reconstruction ($17.69$) or EMA consistency
+        ($19.03$) allows decoder drift, while removing direct reward gradients ($20.16$) or Rank-GAN ($18.59$) weakens
+        both alignment and realism.
+      </p>
+
+      <figure class="ap-fig is-wide" id="fig-ablations">
+        <div class="ap-card">
+          <header class="ap-header">
+            <div class="ap-header-text">
+              <div class="ap-title">Component-Level Ablations &amp; Training Cost</div>
+              <div class="ap-sub">Training mode synergy and leave-one-out decoder loss analysis on MS-COCO 30K (CLIP reward)</div>
+            </div>
+          </header>
+
+          <div class="ablation-grid">
+            <div class="ev-table-wrap" role="region" tabindex="0" aria-label="Training mode ablation">
+              <table class="ev-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Training Mode</th>
+                    <th scope="col" class="is-center">Policy</th>
+                    <th scope="col" class="is-center">Decoder</th>
+                    <th scope="col">CLIP &uarr;</th>
+                    <th scope="col">FID &darr;</th>
+                    <th scope="col">GenEval &uarr;</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">SFT</th>
+                    <td class="is-center">&ndash;</td>
+                    <td class="is-center">&ndash;</td>
+                    <td>31.86</td>
+                    <td>16.58</td>
+                    <td>0.374</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Policy-Only</th>
+                    <td class="is-center">&check;</td>
+                    <td class="is-center">&ndash;</td>
+                    <td>32.45</td>
+                    <td>17.76</td>
+                    <td>0.417</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Decoder-Only</th>
+                    <td class="is-center">&ndash;</td>
+                    <td class="is-center">&check;</td>
+                    <td>33.41</td>
+                    <td>18.68</td>
+                    <td>0.403</td>
+                  </tr>
+                  <tr class="row-ours">
+                    <th scope="row">Full RankE</th>
+                    <td class="is-center">&check;</td>
+                    <td class="is-center">&check;</td>
+                    <td>33.76</td>
+                    <td>15.21</td>
+                    <td>0.425</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="ev-table-wrap" role="region" tabindex="0" aria-label="Decoder loss ablation">
+              <table class="ev-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Decoder Objective</th>
+                    <th scope="col">CLIP &uarr;</th>
+                    <th scope="col">FID &darr;</th>
+                    <th scope="col">GenEval &uarr;</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">w/o Reconstruction</th>
+                    <td>33.26</td>
+                    <td>17.69</td>
+                    <td>0.401</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">w/o Rank-GAN</th>
+                    <td>32.12</td>
+                    <td>18.59</td>
+                    <td>0.397</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">w/o EMA Consistency</th>
+                    <td>34.17</td>
+                    <td>19.03</td>
+                    <td>0.408</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">w/o Reward Backprop</th>
+                    <td>32.53</td>
+                    <td>20.16</td>
+                    <td>0.412</td>
+                  </tr>
+                  <tr class="row-ours">
+                    <th scope="row">Full RankE</th>
+                    <td>33.76</td>
+                    <td>15.21</td>
+                    <td>0.425</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="abc-reference">
+            <span><strong>Compute budget (6K steps, 8&times;A100-80GB):</strong> +3.0% peak memory (61.95 &rarr; 63.82 GB/GPU) &middot; +7.9% wall-clock time (19.0 &rarr; 20.5 h).</span>
+            <span><strong>Time-matched 5.5K ckpt (150.3 vs. 152 GPU-h):</strong> CLIP 33.74 / FID 15.64 vs. 32.45 / 17.76.</span>
+          </div>
+        </div>
+        <figcaption>
+          Joint policy–decoder co-evolution outperforms either single-module update on fidelity and composition while
+          adding modest memory and wall-clock overhead.
+        </figcaption>
+      </figure>
+
+      <!-- =================== QUALITATIVE =================== -->
+      <h2 id="qualitative">Qualitative Comparisons</h2>
+
+      <p>
+        Across matched prompts, the pretrained base model frequently misses requested attributes such as object count,
+        color, or spatial arrangement. Frozen-decoder GRPO improves prompt adherence but introduces structured pixel
+        artifacts when out-of-regime latents pass through the static decoder. Adapting the decoder alongside the policy
+        yields sharper textures and cleaner attribute binding.
+      </p>
+
+      <figure class="ap-fig is-wide" id="fig-qualitative">
+        <div class="ap-card">
+          <header class="ap-header">
+            <div class="ap-header-text">
+              <div class="ap-title">Matched-Prompt Visual Comparisons</div>
+              <div class="ap-sub">Side-by-side generations from Base, frozen-decoder GRPO, and RankE</div>
+            </div>
+          </header>
+          <div class="ap-media">
+            <img
+              src="assets/exp_result_visualize.png"
+              alt="Qualitative text-to-image comparison across Base, Std. GRPO, and RankE"
+              width="2510"
+              height="1185"
+              loading="lazy"
+              decoding="async"
+            >
+          </div>
+        </div>
+        <figcaption>
+          RankE preserves fine-grained visual structure while satisfying compositional prompt constraints, avoiding the
+          artifact bands visible under frozen-decoder GRPO.
+        </figcaption>
+      </figure>
+
+      <!-- =================== CITATION =================== -->
+      <section class="cite-as" id="cite-as" aria-labelledby="cite-heading">
+        <h2 id="cite-heading">Citation</h2>
+        <div class="cite-bar">
+          <p class="cite-note">If you find RankE helpful, you are welcome to consider citing our paper:</p>
+          <button type="button" id="copy-bib-btn" aria-live="polite">Copy BibTeX</button>
+        </div>
+        <pre tabindex="0" role="region" aria-labelledby="cite-heading"><code id="bib-text">@inproceedings{jian2026ranke,
+  title     = {RankE: End-to-End Post-Training for Discrete
+               Text-to-Image Generation with Decoder Co-Evolution},
+  author    = {Jian, Siyong and Li, Siyuan and Zhang, Luyuan and
+               Wang, Zedong and Jin, Xin and Li, Ying and
+               Tan, Cheng and Wang, Huan},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026},
+  url       = {https://syjmelody.github.io/RankE/}
+}</code></pre>
+      </section>
+
+    </article>
 
   </main>
 
-  <footer>
-    <p>
-      Project page for <em>RankE</em>.
-      &nbsp;·&nbsp;
-      <a href="https://github.com/syjmelody/RankE" target="_blank" rel="noopener">GitHub</a>
-    </p>
-  </footer>
-
   <script>
-    function copyBib(btn) {
-      const text = document.getElementById('bib-text').innerText;
-      navigator.clipboard.writeText(text).then(() => {
-        const old = btn.textContent;
-        btn.textContent = 'Copied ✓';
-        setTimeout(() => { btn.textContent = old; }, 1600);
-      }).catch(() => {
-        btn.textContent = 'Press Ctrl+C';
+    document.getElementById('copy-bib-btn').addEventListener('click', function () {
+      const btn = this;
+      const codeEl = document.getElementById('bib-text');
+      navigator.clipboard.writeText(codeEl.textContent).then(function () {
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy BibTeX'; }, 2400);
+      }).catch(function () {
+        const sel = window.getSelection();
+        if (sel) sel.selectAllChildren(codeEl);
+        btn.textContent = 'Copy manually';
       });
-    }
+    });
   </script>
 
 </body>
