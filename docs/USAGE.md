@@ -1,381 +1,175 @@
 # RankE Usage Guide
 
-This document explains how to run the cleaned public RankE repository with the two supported pipelines:
+This guide walks through configuring and running the two pipelines in RankE (**[NeurIPS 2026]**):
 
-- **RankE + LlamaGen**
-- **RankE + Janus-Pro**
-
----
-
-## 1. Three-stage workflow
-
-Both pipelines follow the same high-level structure:
-
-1. **Training / post-training**
-   - Input: a base model or an SFT checkpoint
-   - Output: a new `RUN_NAME` directory containing one or more `checkpoint_xxx` subdirectories
-
-2. **Sampling**
-   - Input: a selected checkpoint from a training run
-   - Output: generated image directories such as:
-     - `samples_coco/...`
-     - `samples_geneval/...`
-     - `samples_hpsv2/...`
-
-3. **Evaluation**
-   - Input: a generated image directory
-   - Output:
-     - per-sample `score.txt` or `final_score.txt`
-     - run-level summary text files
+- **RankE + LlamaGen-XL (775M)**
+- **RankE + Janus-Pro (1B)**
 
 ---
 
-## 2. Configuration
+## 1. Workflow Overview
 
-Copy the template first:
+Both pipelines follow a three-stage workflow:
+
+1. **Post-training** (`scripts/training_<backbone>/*.sh`)
+   - Input: pretrained base weights or an SFT checkpoint, plus WebDataset training shards.
+   - Output: `${PROJECT_OUTPUT_ROOT}/ranke_<backbone>/<RUN_NAME>/checkpoint_<step>/`.
+2. **Sampling** (`scripts/sample_<backbone>/*.sh`)
+   - Input: one or more `checkpoint_<step>` directories from `RUN_NAME`.
+   - Output: benchmark image folders (`samples_coco/`, `samples_geneval/`, `samples_hpsv2/`).
+3. **Evaluation** (`scripts/eval_<backbone>/*.sh`)
+   - Input: generated image folders from Stage 2.
+   - Output: per-checkpoint `score.txt` or `final_score.txt` and consolidated `results_*.txt` summaries under the run root.
+
+---
+
+## 2. Local Path Configuration (`configs/config.env`)
+
+Create your local configuration file from the template:
 
 ```bash
 cp configs/config.env.example configs/config.env
 ```
 
-### Important variables to check
+All scripts load `configs/config.env` automatically (or `${RANKE_CONFIG_ENV}` if exported). Fill in the variables required by the pipeline you plan to run:
 
-#### General
-- `CODE_ROOT`
-- `STORAGE_ROOT`
-- `PROJECT_OUTPUT_ROOT`
-- `PRETRAINED_ROOT`
-
-#### LlamaGen
-- `VQ_CKPT_PATH`
-- `GPT_CKPT_PATH_STAGE1`
-- `GPT_CKPT_PATH_STAGE2`
-- `T5_PATH`
-
-#### Janus
-- `JANUS_MODEL_PATH`
-
-#### Reward and evaluation models
-- `CLIP_PATH`
-- `DINO_PATH`
-- `AES_REW_PATH`
-- `HPSV2_MODEL_PATH`
-- `GENEVAL_MASK2FORMER_PATH`
-
-#### Data
-- `SCALING_BLIP3O_ROOT`
-- `HPDV2_TRAIN_ROOT`
-- `HPDV2_EVAL_ROOT`
-- `COCO_REF_DIR`
-- `GENEVAL_PROMPTS_FILE`
+| Variable | Description |
+|---|---|
+| `CODE_ROOT` | Repository root (resolved automatically by default). |
+| `STORAGE_ROOT` | Base directory on your storage volume for datasets, weights, and outputs. |
+| `PROJECT_OUTPUT_ROOT` | Output root where `ranke_llamagen/` and `ranke_janus/` runs are saved. |
+| `PRETRAINED_ROOT` | Root directory containing upstream pretrained models and reward checkpoints. |
+| `VQ_CKPT_PATH` | LlamaGen VQ tokenizer checkpoint (`vq_ds16_t2i.pt`). |
+| `GPT_CKPT_PATH_STAGE1` / `STAGE2` | LlamaGen-XL pretrained AR generator weights (`256px` Stage 1 / `512px` Stage 2). |
+| `T5_PATH` | Parent directory containing `flan-t5-xl` weights for LlamaGen text encoding. |
+| `JANUS_MODEL_PATH` | HuggingFace-format directory for `deepseek-ai/Janus-Pro-1B`. |
+| `CLIP_PATH` | Local directory for `openai/clip-vit-large-patch14` (CLIP reward & scorer). |
+| `DINO_PATH` | Local directory for DINOv3 ViT-S/16 weights used by the discriminator path. |
+| `HPSV2_MODEL_PATH` | Path to `HPS_v2.1_compressed.pt` (required for HPSv2 training and evaluation). |
+| `AES_REW_PATH` | Aesthetic predictor weights (required only if `R_AESTHETIC > 0`). |
+| `GENEVAL_MASK2FORMER_PATH` | Pretrained Mask2Former detector directory used by GenEval evaluation. |
+| `SCALING_BLIP3O_ROOT` | Directory containing `train_subset_<SCALING_SIZE>.tar` for CLIP/BLIP3O training. |
+| `HPDV2_TRAIN_ROOT` / `HPDV2_EVAL_ROOT` | Directories containing `train_subset_<SCALING_SIZE>_hpdv2.tar` and HPDv2 eval metadata. |
+| `COCO_REF_DIR` | MS-COCO 2014 directory (`val2014`) used as the FID reference distribution. |
+| `GENEVAL_PROMPTS_FILE` | Path to GenEval `evaluation_metadata.jsonl` (included under `evaluations/geneval/prompts/`). |
 
 ---
 
-## 3. LlamaGen pipeline
+## 3. Training Script Variables Explained
 
-### Training scripts
+Every training script (`scripts/training_llamagen/*.sh` and `scripts/training_janus/*.sh`) puts its editable hyperparameters in Section `[1]` at the top of the file:
 
-**BLIP3O / CLIP reward path**
-```bash
-bash scripts/training_llamagen/train_clip_both.sh
-```
-
-**HPDv2 / HPSv2 reward path**
-```bash
-bash scripts/training_llamagen/train_hps_both.sh
-```
-
-### Common variables to edit before training
-
-At the top of the script, the most common edits are:
-
-- `SFT_SOURCE_RUN`
-- `SFT_SOURCE_STEP`
-- `RESUME_DIR`
-- `TRAIN_MODE`
-- `SCALING_SIZE`
-- `LR_GPT`
-- `LR_DECODER`
-- `LR_DISC`
-- `R_CLIP / R_HPSV2 / R_AESTHETIC / R_IMAGE_REWARD`
-- `SAVE_INTERVAL`
-- `SAMPLING_INTERVAL`
-
-### Typical output structure
-
-Training outputs are usually written under:
-
-```bash
-${PROJECT_OUTPUT_ROOT}/ranke_llamagen/<RUN_NAME>/
-```
-
-Typical contents include:
-
-- `checkpoint_500/`
-- `checkpoint_1000/`
-- ...
-- `gpt_finetuned.pt`
-- `gpt_ema.pt`
-- `vq_finetuned.pt`
-- `vq_ema.pt`
-
-### Sampling scripts
-
-**COCO**
-```bash
-bash scripts/sample_llamagen/sample_clip_coco.sh
-```
-
-**GenEval (BLIP3O-trained run)**
-```bash
-bash scripts/sample_llamagen/sample_clip_geneval.sh
-```
-
-**HPSv2**
-```bash
-bash scripts/sample_llamagen/sample_hpsv2.sh
-```
-
-**GenEval (HPDv2-trained run)**
-```bash
-bash scripts/sample_llamagen/sample_hps_geneval.sh
-```
-
-### Common variables to edit before sampling
-
-- `RUN_NAME`
-- `STEPS`
-- `COMBO_ID`
-- `CFG_SCALE` or `CFG_LIST`
-
-### LlamaGen `COMBO_ID`
-
-Common combinations used by the LlamaGen scripts:
-
-- `0`: base model
-- `1`: GPT online + VQ online
-- `2`: GPT online + VQ EMA
-- `3`: GPT EMA + VQ online
-- `4`: GPT EMA + VQ EMA
-- `5`: GPT online + VQ base
-
-### Evaluation scripts
-
-**COCO**
-```bash
-bash scripts/eval_llamagen/eval_coco.sh
-```
-
-**GenEval (BLIP3O-trained run)**
-```bash
-bash scripts/eval_llamagen/eval_geneval.sh
-```
-
-**HPSv2**
-```bash
-bash scripts/eval_llamagen/eval_hpsv2.sh
-```
-
-**GenEval (HPDv2-trained run)**
-```bash
-bash scripts/eval_llamagen/eval_hps_geneval.sh
-```
-
-Before evaluation, make sure:
-
-- the sampling directory for the target `RUN_NAME` already exists,
-- `COCO_REF_DIR` is correct,
-- `GENEVAL_MASK2FORMER_PATH` is correct,
-- `HPSV2_MODEL_PATH` is correct.
+- **`MODEL_TYPE`** *(Janus scripts)*: Backbone context switch (`"janus-pro"` by default).
+- **`SFT_SOURCE_RUN`** and **`SFT_SOURCE_STEP`**:
+  - Leave `SFT_SOURCE_RUN=""` to initialize directly from the pretrained base model (`GPT_CKPT_PATH_STAGE1` on LlamaGen or `JANUS_MODEL_PATH` on Janus-Pro).
+  - Set `SFT_SOURCE_RUN="<sft_run_folder>"` and `SFT_SOURCE_STEP="<step>"` to initialize from `${PROJECT_OUTPUT_ROOT}/ranke_<backbone>_sft/<SFT_SOURCE_RUN>/checkpoint_<SFT_SOURCE_STEP>/`.
+- **`RESUME_DIR`**: Full path to a `checkpoint_<step>` folder when resuming an interrupted post-training run; keep `""` when starting a new run.
+- **`TRAIN_MODE`**:
+  - `"both"`: full RankE alternating co-evolution (updates both AR policy and VQ decoder).
+  - `"gpt"`: policy-only GRPO baseline with the VQ decoder frozen.
+  - `"decoder"`: decoder-only adaptation with the AR policy frozen.
+- **`SCALING_SIZE`**: Dataset subset tag (default `"15k"`), selecting `train_subset_15k.tar` (BLIP3O) or `train_subset_15k_hpdv2.tar` (HPDv2).
+- **`LR_GPT`**, **`LR_DECODER`**, **`LR_DISC`**: Separate AdamW learning rates for the AR policy (`1e-5` on LlamaGen, `1e-4` on Janus-Pro), VQ decoder (`5e-5`), and GAN discriminator (`2e-5`).
+- **`R_CLIP`**, **`R_HPSV2`**, **`R_AESTHETIC`**, **`R_IMAGE_REWARD`**: Scalar weights for the four reward models. Set `1.0` on the target reward and `0.0` on unused rewards.
+- **`GROUP_SIZE`**: Number of rollouts sampled per prompt in GRPO (default `8`).
+- **`KL_COEF`**: KL penalty coefficient $\beta$ against the reference policy (`0.05` default; `0.01` for Janus HPSv2).
+- **`LAMBDA_DEC_REWARD`**, **`LAMBDA_DEC_GAN`**, **`LAMBDA_RECON`**, **`LAMBDA_DEC_CONSISTENCY`**: Loss weights ($\lambda_d, \lambda_g, \lambda_r, \lambda_c$) for Stage 2 decoder updates (direct reward backprop, Rank-GAN adversarial loss, ground-truth L1+GAN reconstruction, and LPIPS EMA consistency).
+- **`SAVE_INTERVAL`** and **`SAMPLING_INTERVAL`**: Frequency in training steps (default `500`) for writing `checkpoint_<step>` snapshots and logging validation images.
 
 ---
 
-## 4. Janus pipeline
+## 4. LlamaGen-XL Pipeline
 
-### Training scripts
+### Post-Training
 
-**BLIP3O / CLIP reward path**
 ```bash
-bash scripts/training_janus/train_clip_both.sh
+# CLIP reward (BLIP3O)
+sbatch scripts/training_llamagen/train_clip_both.sh
+
+# HPSv2 reward (HPDv2)
+sbatch scripts/training_llamagen/train_hps_both.sh
 ```
 
-**HPDv2 / HPSv2 reward path**
+Outputs are written under `${PROJECT_OUTPUT_ROOT}/ranke_llamagen/<RUN_NAME>/`:
+- `checkpoint_500/`, `checkpoint_1000/`, ...
+  - `gpt_finetuned.pt` (online policy) and `gpt_ema.pt` (EMA policy)
+  - `vq_finetuned.pt` (online decoder) and `vq_ema.pt` (EMA decoder)
+
+### Sampling
+
+Edit `RUN_NAME`, `STEPS`, `COMBO_ID`, and `CFG_SCALE` (or `CFG_LIST`, typically `6.0`) at the top of the sampling script:
+
 ```bash
-bash scripts/training_janus/train_hps_both.sh
+sbatch scripts/sample_llamagen/sample_clip_coco.sh       # MS-COCO 30K
+sbatch scripts/sample_llamagen/sample_clip_geneval.sh    # GenEval (CLIP-trained run)
+sbatch scripts/sample_llamagen/sample_hpsv2.sh           # HPSv2 benchmark
+sbatch scripts/sample_llamagen/sample_hps_geneval.sh     # GenEval (HPSv2-trained run)
 ```
 
-### Common variables to edit before training
+`COMBO_ID` values for LlamaGen:
+- `0`: base GPT + base VQ (automatic when `RUN_NAME=""`)
+- `1`: online GPT (`gpt_finetuned.pt`) + online VQ (`vq_finetuned.pt`)
+- `2`: online GPT (`gpt_finetuned.pt`) + EMA VQ (`vq_ema.pt`)
+- `3`: EMA GPT (`gpt_ema.pt`) + online VQ (`vq_finetuned.pt`)
+- `4`: EMA GPT (`gpt_ema.pt`) + EMA VQ (`vq_ema.pt`)
+- `5`: online GPT (`gpt_finetuned.pt`) + frozen base VQ (`VQ_CKPT_PATH`) — evaluates policy-only token updates without decoder adaptation.
 
-- `MODEL_TYPE` (normally `janus-pro`)
-- `SFT_SOURCE_RUN`
-- `SFT_SOURCE_STEP`
-- `RESUME_DIR`
-- `TRAIN_MODE`
-- `SCALING_SIZE`
-- `LR_GPT`
-- `LR_DECODER`
-- `LR_DISC`
-- `R_CLIP / R_HPSV2`
-- `GROUP_SIZE`
-- `SAVE_INTERVAL`
+### Evaluation
 
-### Typical output structure
-
-Training outputs are usually written under:
+Set matching `RUN_NAME`, `STEPS`, `COMBO_ID`, and `CFG_SCALE` / `CFG_LIST` values, then run:
 
 ```bash
-${PROJECT_OUTPUT_ROOT}/ranke_janus/<RUN_NAME>/
-```
-
-Typical contents include:
-
-- `checkpoint_xxx/`
-- `janus_finetuned/`
-- `janus_ema/`
-
-Unlike LlamaGen, Janus stores a full model directory rather than separate GPT and VQ `.pt` files.
-
-### Sampling scripts
-
-**COCO**
-```bash
-bash scripts/sample_janus/sample_coco.sh
-```
-
-**GenEval (BLIP3O-trained run)**
-```bash
-bash scripts/sample_janus/sample_clip_geneval.sh
-```
-
-**HPSv2**
-```bash
-bash scripts/sample_janus/sample_hpsv2.sh
-```
-
-**GenEval (HPDv2-trained run)**
-```bash
-bash scripts/sample_janus/sample_hps_geneval.sh
-```
-
-### Common variables to edit before sampling
-
-- `RUN_NAME`
-- `STEPS`
-- `COMBO_ID`
-- `CFG_SCALE` or `CFG_LIST`
-
-### Janus `COMBO_ID`
-
-The Janus scripts use a simpler variant layout:
-
-- `0`: base model
-- `1`: online model
-- `2`: EMA model
-
-### Evaluation scripts
-
-**COCO**
-```bash
-bash scripts/eval_janus/eval_coco.sh
-```
-
-**GenEval (BLIP3O-trained run)**
-```bash
-bash scripts/eval_janus/eval_clip_geneval.sh
-```
-
-**HPSv2**
-```bash
-bash scripts/eval_janus/eval_hpsv2.sh
-```
-
-**GenEval (HPDv2-trained run)**
-```bash
-bash scripts/eval_janus/eval_hps_geneval.sh
+sbatch scripts/eval_llamagen/eval_coco.sh
+sbatch scripts/eval_llamagen/eval_geneval.sh
+sbatch scripts/eval_llamagen/eval_hpsv2.sh
+sbatch scripts/eval_llamagen/eval_hps_geneval.sh
 ```
 
 ---
 
-## 5. Naming conventions in the scripts
+## 5. Janus-Pro Pipeline
 
-- `clip`: mainly the BLIP3O / CLIP reward direction
-- `hps`: mainly the HPDv2 / HPSv2 reward direction
-- `both`: GPT and decoder are both updated
-- `coco`: COCO-based evaluation path
-- `geneval`: compositional evaluation on GenEval
-- `hpsv2`: HPSv2 preference/alignment evaluation
+### Post-Training
 
----
+```bash
+# CLIP reward (BLIP3O)
+sbatch scripts/training_janus/train_clip_both.sh
 
-## 6. Variables you will edit most often
+# HPSv2 reward (HPDv2)
+sbatch scripts/training_janus/train_hps_both.sh
+```
 
-### Training scripts
-- `SFT_SOURCE_RUN`
-- `SFT_SOURCE_STEP`
-- `RESUME_DIR`
-- `SCALING_SIZE`
-- reward weights
-- learning rates
-- save/sampling intervals
+Outputs are written under `${PROJECT_OUTPUT_ROOT}/ranke_janus/<RUN_NAME>/checkpoint_<step>/`, containing full model directories `janus_finetuned/` and `janus_ema/`.
 
-### Sampling scripts
-- `RUN_NAME`
-- `STEPS`
-- `COMBO_ID`
-- `CFG_SCALE` or `CFG_LIST`
+### Sampling
 
-### Evaluation scripts
-- `RUN_NAME`
-- `STEPS`
-- `COMBO_ID`
-- `CFG_SCALE` or `CFG_LIST`
-- dataset/reference paths
+Edit `RUN_NAME`, `STEPS`, `COMBO_ID`, and `CFG_SCALE` / `CFG_LIST` (typically `5.0`):
 
----
+```bash
+sbatch scripts/sample_janus/sample_coco.sh               # MS-COCO 30K
+sbatch scripts/sample_janus/sample_clip_geneval.sh       # GenEval (CLIP-trained run)
+sbatch scripts/sample_janus/sample_hpsv2.sh              # HPSv2 benchmark
+sbatch scripts/sample_janus/sample_hps_geneval.sh        # GenEval (HPSv2-trained run)
+```
 
-## 7. Minimal example workflows
+`COMBO_ID` values for Janus-Pro:
+- `0`: unmodified pretrained `JANUS_MODEL_PATH` (automatic when `RUN_NAME=""`)
+- `1`: online checkpoint (`janus_finetuned/`)
+- `2`: EMA checkpoint (`janus_ema/`)
 
-### Example A: LlamaGen + BLIP3O
-1. Edit `scripts/training_llamagen/train_clip_both.sh`
-2. Launch training
-3. Record the resulting `RUN_NAME`
-4. Edit `scripts/sample_llamagen/sample_clip_geneval.sh` or `sample_clip_coco.sh`
-5. Run sampling
-6. Edit the matching evaluation script
-7. Run evaluation
+### Evaluation
 
-### Example B: Janus + HPDv2
-1. Edit `scripts/training_janus/train_hps_both.sh`
-2. Launch training
-3. Record the resulting `RUN_NAME`
-4. Edit `scripts/sample_janus/sample_hpsv2.sh` or `sample_hps_geneval.sh`
-5. Run sampling
-6. Edit the matching evaluation script
-7. Run evaluation
+```bash
+sbatch scripts/eval_janus/eval_coco.sh
+sbatch scripts/eval_janus/eval_clip_geneval.sh
+sbatch scripts/eval_janus/eval_hpsv2.sh
+sbatch scripts/eval_janus/eval_hps_geneval.sh
+```
 
 ---
 
-## 8. FAQ
+## 6. Notes on Slurm vs. Local Execution
 
-### Why must sampling run before evaluation?
-Because the COCO, GenEval, and HPSv2 evaluation scripts score generated image directories, not raw checkpoints.
-
-### Why do some scripts still contain default experimental values?
-These scripts were cleaned from real research workflows. The defaults are kept only as runnable examples. You should replace them with your own `RUN_NAME`, steps, and local paths.
-
-### Why do Janus and LlamaGen checkpoints look different?
-LlamaGen stores GPT and VQ weights as separate files. Janus stores a model directory, so the Janus sampling scripts use a `base_model_path + target_ckpt_path` loading pattern.
-
-### Should I run `bash script.sh` or `sbatch script.sh`?
-Most scripts are still written in a cluster-oriented style and are best suited to `sbatch`. Some also work for local debugging with `bash`, but you may need to adjust launcher or environment settings for your own setup.
-
----
-
-## 9. Suggested next cleanup steps
-
-If you want to keep refining the public release, good next steps are:
-
-1. add template variants for each script family,
-2. provide an `environment.yml`,
-3. add dataset preparation notes,
-4. add checkpoint download/setup notes.
+- The scripts are written as single-node 8-GPU Slurm batch jobs (`#SBATCH --gres=gpu:8`).
+- Most Janus sampling/evaluation scripts automatically fall back to `MASTER_ADDR=127.0.0.1` and detect local GPU count via `nvidia-smi` when `SLURM_JOB_ID` is unset.
+- In the training and LlamaGen sampling scripts, `MASTER_ADDR`, `SLURM_NNODES`, and `GPUS_PER_NODE=8` are read from Slurm variables; if running directly with `bash` outside Slurm, set `SLURM_NNODES=1 SLURM_NODEID=0` and replace `MASTER_ADDR` / `GPUS_PER_NODE` to match your machine.
